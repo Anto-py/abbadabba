@@ -113,7 +113,7 @@ export function TransactionList() {
   }, [year, currentYear]);
 
   async function handleDelete(id: string) {
-    if (!confirm("Supprimer cette transaction (et sa preuve sur Drive) ?")) return;
+    if (!confirm("Supprimer cette transaction ? Sa preuve ira dans la corbeille de Drive (récupérable 30 jours).")) return;
     setDeletingId(id);
     try {
       const r = await fetch(`/api/transactions/${id}`, { method: "DELETE" });

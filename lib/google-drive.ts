@@ -3,7 +3,7 @@ import { Readable } from "node:stream";
 
 const ROOT_FOLDER_NAME = "Abbadaba";
 
-function getDriveClient(accessToken: string) {
+export function getDriveClient(accessToken: string) {
   const auth = new google.auth.OAuth2();
   auth.setCredentials({ access_token: accessToken });
   return google.drive({ version: "v3", auth });
@@ -32,6 +32,15 @@ async function getOrCreateFolder(
     fields: "id",
   });
   return folder.data.id!;
+}
+
+// Dossier de premier niveau dans Abbadaba/.
+export async function getAppFolder(
+  drive: ReturnType<typeof getDriveClient>,
+  name: string,
+): Promise<string> {
+  const rootId = await getOrCreateFolder(drive, ROOT_FOLDER_NAME, "root");
+  return getOrCreateFolder(drive, name, rootId);
 }
 
 export async function uploadToDrive(
@@ -76,9 +85,25 @@ export async function uploadToDrive(
   };
 }
 
-export async function deleteFromDrive(accessToken: string, fileId: string): Promise<void> {
+// Corbeille Drive : récupérable 30 jours, contrairement à files.delete.
+export async function trashInDrive(accessToken: string, fileId: string): Promise<void> {
   const drive = getDriveClient(accessToken);
-  await drive.files.delete({ fileId });
+  await drive.files.update({ fileId, requestBody: { trashed: true } });
+}
+
+// Ressort des fichiers de la corbeille. Renvoie le nombre de fichiers introuvables.
+export async function untrashInDrive(accessToken: string, fileIds: string[]): Promise<number> {
+  const drive = getDriveClient(accessToken);
+  let missing = 0;
+  for (let i = 0; i < fileIds.length; i += 5) {
+    const results = await Promise.allSettled(
+      fileIds
+        .slice(i, i + 5)
+        .map((fileId) => drive.files.update({ fileId, requestBody: { trashed: false } })),
+    );
+    missing += results.filter((r) => r.status === "rejected").length;
+  }
+  return missing;
 }
 
 export async function uploadToYearFolder(

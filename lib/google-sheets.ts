@@ -1,4 +1,5 @@
 import { google } from "googleapis";
+import { scheduleAutoBackup } from "@/lib/auto-backup";
 import { prisma } from "@/lib/prisma";
 import { summarizeVat } from "@/lib/vat";
 
@@ -288,16 +289,19 @@ export async function rebuildYearSheet(args: {
   return { spreadsheetId };
 }
 
+// Appelé après chaque changement de données : Sheet de l'année, puis sauvegarde JSON du jour.
 export function syncYearSheet(args: {
   userId: string;
   year: number;
   accessToken: string;
 }): void {
-  rebuildYearSheet(args).catch((e) => {
-    console.error("YearSheet sync failed", {
-      userId: args.userId,
-      year: args.year,
-      error: e instanceof Error ? e.message : String(e),
-    });
-  });
+  rebuildYearSheet(args)
+    .catch((e) => {
+      console.error("YearSheet sync failed", {
+        userId: args.userId,
+        year: args.year,
+        error: e instanceof Error ? e.message : String(e),
+      });
+    })
+    .then(() => scheduleAutoBackup(args));
 }

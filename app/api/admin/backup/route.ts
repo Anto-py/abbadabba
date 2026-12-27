@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 import { getToken } from "next-auth/jwt";
 import { authOptions } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { buildBackup } from "@/lib/backup-data";
 import { rebuildYearSheet } from "@/lib/google-sheets";
 import { uploadToYearFolder } from "@/lib/google-drive";
 
@@ -11,38 +11,6 @@ export const runtime = "nodejs";
 async function getUserId() {
   const session = await getServerSession(authOptions);
   return (session?.user as { id?: string } | undefined)?.id ?? null;
-}
-
-async function buildBackup(userId: string, year: number) {
-  const [transactions, trips, categories, user] = await Promise.all([
-    prisma.transaction.findMany({
-      where: { userId, fiscalYear: year },
-      include: { category: { select: { code: true, name: true, deductionRate: true } } },
-      orderBy: { date: "asc" },
-    }),
-    prisma.trip.findMany({
-      where: { userId, fiscalYear: year },
-      orderBy: { date: "asc" },
-    }),
-    prisma.category.findMany({
-      where: { userId },
-      select: { code: true, name: true, deductionRate: true, isDefault: true },
-      orderBy: { code: "asc" },
-    }),
-    prisma.user.findUnique({
-      where: { id: userId },
-      select: { email: true, marginalTaxRate: true, homeAddress: true, vatFranchiseStart: true },
-    }),
-  ]);
-  return {
-    schemaVersion: 1,
-    generatedAt: new Date().toISOString(),
-    year,
-    user,
-    categories,
-    transactions,
-    trips,
-  };
 }
 
 export async function POST(request: NextRequest) {

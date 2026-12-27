@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { getToken } from "next-auth/jwt";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { deleteFromDrive } from "@/lib/google-drive";
+import { trashInDrive } from "@/lib/google-drive";
 import { syncYearSheet } from "@/lib/google-sheets";
 
 export const runtime = "nodejs";
@@ -142,9 +142,9 @@ export async function DELETE(
 
   if (tx.proofDriveId && accessToken) {
     try {
-      await deleteFromDrive(accessToken, tx.proofDriveId);
+      await trashInDrive(accessToken, tx.proofDriveId);
     } catch (e) {
-      console.error("Drive delete failed (continue with DB delete)", e);
+      console.error("Drive trash failed (continue with DB delete)", e);
     }
   }
 

@@ -51,7 +51,7 @@ Vue annuelle (sélecteur d'année fiscale) avec :
 
 - Filtres par type, catégorie, mois.
 - Lien direct vers la preuve dans Google Drive.
-- Modification ou suppression d'une transaction (la preuve Drive est aussi supprimée).
+- Modification ou suppression d'une transaction (la preuve va dans la corbeille de Drive, récupérable 30 jours).
 
 ### Remise à zéro de fin d'année fiscale
 
@@ -66,12 +66,12 @@ Toutes les actions destructives demandent une double confirmation (taper `RESET`
 
 ## Comment les sauvegardes fonctionnent (important)
 
-L'app suit une logique « **triple sauvegarde** » pour que tu ne perdes jamais rien, même si l'hébergeur ferme ou si la base de données casse.
+L'app suit une logique de **sauvegardes superposées** pour que tu ne perdes jamais rien, même si l'hébergeur ferme ou si la base de données casse.
 
 ### 1. La base de données (DB)
 
 C'est la **source vivante**. Toutes tes transactions, trajets, catégories, taux sont là.
-- Si tu changes d'hébergeur, c'est juste un `pg_dump` à exporter et réimporter — ou tu réimportes le JSON exporté en fin d'année.
+- Si tu changes d'hébergeur, c'est juste un `pg_dump` à exporter et réimporter.
 
 ### 2. Google Drive (preuves physiques)
 
@@ -107,6 +107,14 @@ Avantages :
 - C'est **lisible par un comptable** sans installer quoi que ce soit.
 - Tu peux à tout moment ouvrir le Sheet et faire tes propres formules / pivots.
 - Si la DB tombe, le Sheet contient déjà 95% de ce qu'il faut pour repartir.
+
+### 4. Sauvegarde JSON automatique
+
+À chaque changement, l'app met à jour la **copie complète du jour** (toutes les années, trajets, catégories et taux) dans `Abbadaba/sauvegardes/`.
+
+- Un fichier par jour d'utilisation. L'app garde les 30 derniers, puis un par mois ; les autres vont dans la corbeille de Drive.
+- Si plusieurs transactions disparaissent d'un coup, le fichier du jour n'est pas écrasé : l'app en crée un second à côté.
+- **Réglages → Sauvegardes** liste ces copies. « Restaurer » montre d'abord ce qui manque dans la base, puis le rajoute sans rien remplacer ni supprimer, et ressort les preuves de la corbeille de Drive. « Importer un fichier JSON » fait de même avec un fichier gardé ailleurs, y compris ceux de « Sauvegarder dans Drive ».
 
 ---
 
@@ -245,7 +253,7 @@ Modifier la variable d'environnement `ALLOWED_EMAILS` dans Vercel (séparée par
 Oui. L'app utilise **TON** Google Drive perso pour stocker les preuves (scope `drive.file` : l'app ne voit que les fichiers qu'elle a créés). La DB est sur ton instance Neon, sous ton compte. Personne d'autre que toi (et les emails que tu as whitelistés) n'a accès à l'app.
 
 **Et si Neon ferme demain ?**
-Tu exportes le JSON via **Réglages → Fin d'année fiscale → Sauvegarder**. Tes preuves sont déjà dans ton Drive. Tu peux pointer une nouvelle DB en changeant `DATABASE_URL` et réimporter le JSON.
+Tes copies et tes preuves sont déjà dans ton Drive. Tu pointes une nouvelle DB en changeant `DATABASE_URL`, tu te connectes avec le même compte Google (et les mêmes identifiants OAuth), puis tu restaures la dernière copie dans **Réglages → Sauvegardes**.
 
 **Est-ce que ça fait la déclaration IPP à ma place ?**
 Non. L'app te donne tes **totaux annuels** (recettes, dépenses, déductible, imposable) et une estimation des impôts après déductions selon ton taux marginal — de quoi remplir tes cases TAX-on-web ou aller voir ton comptable. C'est un outil de tenue, pas un logiciel de déclaration.
