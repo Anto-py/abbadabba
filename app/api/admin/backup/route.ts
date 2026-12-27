@@ -31,7 +31,7 @@ async function buildBackup(userId: string, year: number) {
     }),
     prisma.user.findUnique({
       where: { id: userId },
-      select: { email: true, marginalTaxRate: true, homeAddress: true },
+      select: { email: true, marginalTaxRate: true, homeAddress: true, vatFranchiseStart: true },
     }),
   ]);
   return {

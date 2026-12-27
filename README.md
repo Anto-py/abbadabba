@@ -24,6 +24,11 @@ Tu peux à tout moment :
 - ajouter une catégorie personnalisée ;
 - supprimer une catégorie (si elle n'est liée à aucune transaction).
 
+### Suivi du plafond de franchise TVA
+
+- Une case « Soumis à TVA » sur chaque recette. Le tableau de bord compare la somme des recettes cochées au plafond annuel : 25 000 € en 2026, puis 1 000 € de plus par an jusqu'à 30 000 € en 2031.
+- Si ta franchise a débuté en cours d'année, indique la date dans **Réglages** : le plafond de cette année-là est réduit au prorata.
+
 ### Carnet de bord trajets voiture
 
 - Module dédié pour les frais de déplacement km.
@@ -91,11 +96,12 @@ Abbadaba/
 
 ### 3. Google Sheets (miroir lisible)
 
-À chaque création / modification / suppression de transaction ou de trajet, l'app **reconstruit automatiquement** un Google Sheet `Abbadaba_YYYY` dans le dossier de l'année, avec trois onglets :
+À chaque création / modification / suppression de transaction ou de trajet, l'app **reconstruit automatiquement** un Google Sheet `Abbadaba_YYYY` dans le dossier de l'année, avec quatre onglets :
 
 - **TRANSACTIONS** : toutes les lignes (date, type, catégorie, montant, déductible, lien preuve…).
 - **TRAJETS** : tous les déplacements voiture.
 - **RÉSUMÉ** : totaux annuels + ventilation par catégorie.
+- **TVA** : recettes cochées « Soumis à TVA », leur somme, le plafond de franchise de l'année et la marge restante.
 
 Avantages :
 - C'est **lisible par un comptable** sans installer quoi que ce soit.

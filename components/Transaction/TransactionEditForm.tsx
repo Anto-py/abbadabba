@@ -19,6 +19,7 @@ type Transaction = {
   date: string;
   amount: number;
   description: string | null;
+  subjectToVat: boolean;
   categoryId: string | null;
   proofUrl: string | null;
   proofFileName: string | null;
@@ -36,6 +37,7 @@ export function TransactionEditForm({ id }: { id: string }) {
   const [amount, setAmount] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [description, setDescription] = useState("");
+  const [subjectToVat, setSubjectToVat] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -57,6 +59,7 @@ export function TransactionEditForm({ id }: { id: string }) {
         setAmount(String(txJson.amount));
         setCategoryId(txJson.categoryId ?? "");
         setDescription(txJson.description ?? "");
+        setSubjectToVat(txJson.subjectToVat);
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : "Erreur");
       } finally {
@@ -110,6 +113,7 @@ export function TransactionEditForm({ id }: { id: string }) {
           amount: amountNum,
           categoryId: type === "EXPENSE" ? categoryId : null,
           description,
+          subjectToVat: type === "INCOME" && subjectToVat,
         }),
       });
       if (!r.ok) {
@@ -209,6 +213,18 @@ export function TransactionEditForm({ id }: { id: string }) {
           Déductible : <strong>{deductible.toFixed(2)} €</strong>{" "}
           <span className="text-xs text-emerald-700">({category.deductionRate}%)</span>
         </div>
+      )}
+
+      {type === "INCOME" && (
+        <label className="flex items-center gap-3 rounded-lg border border-zinc-200 bg-white px-3 py-3">
+          <input
+            type="checkbox"
+            checked={subjectToVat}
+            onChange={(e) => setSubjectToVat(e.target.checked)}
+            className="h-5 w-5 accent-emerald-600"
+          />
+          <span className="text-sm text-[#1a1a2e]">Soumis à TVA</span>
+        </label>
       )}
 
       {tx.proofUrl && (

@@ -14,6 +14,7 @@ type TransactionItem = {
   amount: number;
   description: string | null;
   deductibleAmount: number | null;
+  subjectToVat: boolean;
   proofUrl: string | null;
   proofFileName: string | null;
   category: { id: string; code: string; name: string } | null;
@@ -217,6 +218,11 @@ export function TransactionList() {
                     </p>
                     <p className="text-xs text-zinc-500">
                       {tx.category ? tx.category.name : tx.type === "INCOME" ? "Recette" : "—"}
+                      {tx.subjectToVat && (
+                        <span className="ml-2 rounded bg-zinc-100 px-1.5 py-0.5 text-[#1a1a2e]">
+                          TVA
+                        </span>
+                      )}
                       {tx.deductibleAmount != null && (
                         <span className="ml-2 text-emerald-700">
                           ({fmtAmount(tx.deductibleAmount)} € déd.)

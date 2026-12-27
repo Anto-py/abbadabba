@@ -45,7 +45,7 @@ export async function PATCH(
   }
 
   const body = await request.json();
-  const { type, date, amount, categoryId, description } = body ?? {};
+  const { type, date, amount, categoryId, description, subjectToVat } = body ?? {};
 
   const nextType: "EXPENSE" | "INCOME" =
     type === "EXPENSE" || type === "INCOME" ? type : existing.type;
@@ -69,6 +69,12 @@ export async function PATCH(
     }
     nextAmount = amount;
   }
+
+  if (subjectToVat !== undefined && typeof subjectToVat !== "boolean") {
+    return NextResponse.json({ error: "Statut TVA invalide" }, { status: 400 });
+  }
+  const nextSubjectToVat =
+    nextType === "INCOME" && (subjectToVat ?? existing.subjectToVat);
 
   let nextCategoryId: string | null = existing.categoryId;
   if (categoryId !== undefined) {
@@ -100,6 +106,7 @@ export async function PATCH(
       categoryId: nextCategoryId,
       deductionRate: nextDeductionRate,
       deductibleAmount: nextDeductibleAmount,
+      subjectToVat: nextSubjectToVat,
       fiscalYear: nextDate.getFullYear(),
     },
     include: { category: { select: { id: true, code: true, name: true } } },

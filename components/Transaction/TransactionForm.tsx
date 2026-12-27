@@ -29,6 +29,7 @@ export function TransactionForm({ initialType = "EXPENSE" }: { initialType?: TxT
   const [amount, setAmount] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [description, setDescription] = useState("");
+  const [subjectToVat, setSubjectToVat] = useState(false);
   const [proof, setProof] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
@@ -112,6 +113,7 @@ export function TransactionForm({ initialType = "EXPENSE" }: { initialType?: TxT
           amount: amountNum,
           categoryId: type === "EXPENSE" ? categoryId : null,
           description,
+          subjectToVat: type === "INCOME" && subjectToVat,
           ...proofPayload,
         }),
       });
@@ -193,6 +195,18 @@ export function TransactionForm({ initialType = "EXPENSE" }: { initialType?: TxT
             ({category.deductionRate}%)
           </span>
         </div>
+      )}
+
+      {type === "INCOME" && (
+        <label className="flex items-center gap-3 rounded-lg border border-zinc-200 bg-white px-3 py-3">
+          <input
+            type="checkbox"
+            checked={subjectToVat}
+            onChange={(e) => setSubjectToVat(e.target.checked)}
+            className="h-5 w-5 accent-emerald-600"
+          />
+          <span className="text-sm text-[#1a1a2e]">Soumis à TVA</span>
+        </label>
       )}
 
       <div>

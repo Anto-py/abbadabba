@@ -1,10 +1,12 @@
 import { google } from "googleapis";
 import { prisma } from "@/lib/prisma";
+import { summarizeVat } from "@/lib/vat";
 
 const ROOT_FOLDER_NAME = "Abbadaba";
 const TAB_TX = "TRANSACTIONS";
 const TAB_SUMMARY = "RÉSUMÉ";
 const TAB_TRIPS = "TRAJETS";
+const TAB_VAT = "TVA";
 
 function getClients(accessToken: string) {
   const auth = new google.auth.OAuth2();
@@ -64,6 +66,7 @@ async function createSpreadsheetInFolder(
         },
         { addSheet: { properties: { title: TAB_SUMMARY } } },
         { addSheet: { properties: { title: TAB_TRIPS } } },
+        { addSheet: { properties: { title: TAB_VAT } } },
       ],
     },
   });
@@ -137,6 +140,7 @@ export async function rebuildYearSheet(args: {
   const { drive, sheets } = getClients(accessToken);
   const spreadsheetId = await ensureSpreadsheet(drive, sheets, userId, year);
   await ensureTabExists(sheets, spreadsheetId, TAB_TRIPS);
+  await ensureTabExists(sheets, spreadsheetId, TAB_VAT);
 
   const [txs, trips, user] = await Promise.all([
     prisma.transaction.findMany({
@@ -148,7 +152,10 @@ export async function rebuildYearSheet(args: {
       where: { userId, fiscalYear: year },
       orderBy: { date: "asc" },
     }),
-    prisma.user.findUnique({ where: { id: userId }, select: { marginalTaxRate: true } }),
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { marginalTaxRate: true, vatFranchiseStart: true },
+    }),
   ]);
   const rate = user?.marginalTaxRate ?? 45;
 
@@ -243,9 +250,27 @@ export async function rebuildYearSheet(args: {
     round(t.indemnity),
   ]);
 
+  const vat = summarizeVat(txs, year, user?.vatFranchiseStart ?? null);
+  const vatRows: (string | number)[][] = [
+    ["Indicateur", "Valeur"],
+    ["Total soumis à TVA (€)", vat.total],
+    [vat.prorated ? "Plafond de franchise, au prorata (€)" : "Plafond de franchise (€)", vat.ceiling],
+    ["Marge restante (€)", vat.remaining],
+    [""],
+    ["Date", "Description", "Montant (€)", "Preuve"],
+    ...txs
+      .filter((t) => t.type === "INCOME" && t.subjectToVat)
+      .map((t) => [
+        t.date.toISOString().slice(0, 10),
+        t.description ?? "",
+        t.amount,
+        t.proofUrl ?? "",
+      ]),
+  ];
+
   await sheets.spreadsheets.values.batchClear({
     spreadsheetId,
-    requestBody: { ranges: [TAB_TX, TAB_SUMMARY, TAB_TRIPS] },
+    requestBody: { ranges: [TAB_TX, TAB_SUMMARY, TAB_TRIPS, TAB_VAT] },
   });
   await sheets.spreadsheets.values.batchUpdate({
     spreadsheetId,
@@ -255,6 +280,7 @@ export async function rebuildYearSheet(args: {
         { range: `${TAB_TX}!A1`, values: [txHeader, ...txRows] },
         { range: `${TAB_SUMMARY}!A1`, values: summaryRows },
         { range: `${TAB_TRIPS}!A1`, values: [tripHeader, ...tripRows] },
+        { range: `${TAB_VAT}!A1`, values: vatRows },
       ],
     },
   });

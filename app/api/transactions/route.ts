@@ -88,6 +88,7 @@ export async function POST(request: NextRequest) {
     proofUrl,
     proofFileName,
     proofDriveId,
+    subjectToVat,
   } = body ?? {};
 
   if (type !== "EXPENSE" && type !== "INCOME") {
@@ -102,6 +103,10 @@ export async function POST(request: NextRequest) {
   const d = new Date(date);
   if (isNaN(d.getTime())) {
     return NextResponse.json({ error: "Date invalide" }, { status: 400 });
+  }
+
+  if (subjectToVat !== undefined && typeof subjectToVat !== "boolean") {
+    return NextResponse.json({ error: "Statut TVA invalide" }, { status: 400 });
   }
 
   let deductionRate: number | null = null;
@@ -127,6 +132,7 @@ export async function POST(request: NextRequest) {
       categoryId: categoryId || null,
       deductionRate,
       deductibleAmount,
+      subjectToVat: type === "INCOME" && subjectToVat === true,
       proofUrl: proofUrl || null,
       proofFileName: proofFileName || null,
       proofDriveId: proofDriveId || null,

@@ -1,3 +1,5 @@
+import type { VatSummary } from "@/lib/vat";
+
 export type DashboardData = {
   year: number;
   availableYears: number[];
@@ -9,6 +11,7 @@ export type DashboardData = {
     taxBeforeDeduction: number;
     taxAfterDeduction: number;
   };
+  vat: VatSummary;
   byCategory: {
     code: string;
     name: string;

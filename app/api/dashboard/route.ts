@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { summarizeVat } from "@/lib/vat";
 
 export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
@@ -17,7 +18,7 @@ export async function GET(request: Request) {
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { marginalTaxRate: true },
+    select: { marginalTaxRate: true, vatFranchiseStart: true },
   });
   const rate = user?.marginalTaxRate ?? 45;
 
@@ -98,6 +99,7 @@ export async function GET(request: Request) {
       taxBeforeDeduction: round(taxBeforeDeduction),
       taxAfterDeduction: round(taxAfterDeduction),
     },
+    vat: summarizeVat(txs, year, user?.vatFranchiseStart ?? null),
     byCategory: categories,
     byMonth: byMonth.map((m) => ({
       month: m.month,

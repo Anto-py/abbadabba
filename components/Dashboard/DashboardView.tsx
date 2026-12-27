@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { DashboardData } from "./types";
 import { YearSelector } from "./YearSelector";
 import { SummaryCards } from "./SummaryCards";
+import { VatCeilingCard } from "./VatCeilingCard";
 import { CategoryChart } from "./CategoryChart";
 import { MonthlyChart } from "./MonthlyChart";
 import { MarginalRateEditor } from "./MarginalRateEditor";
@@ -71,6 +72,7 @@ export function DashboardView({ initialYear }: Props) {
       ) : data ? (
         <>
           <SummaryCards totals={data.totals} />
+          <VatCeilingCard vat={data.vat} year={data.year} />
           <MonthlyChart byMonth={data.byMonth} />
           <CategoryChart categories={data.byCategory} />
         </>

@@ -7,18 +7,19 @@ datasource db {
 }
 
 model User {
-  id              String        @id @default(cuid())
-  email           String        @unique
-  name            String?
-  image           String?
-  marginalTaxRate Float         @default(45)
-  homeAddress     String?
-  createdAt       DateTime      @default(now())
-  transactions    Transaction[]
-  categories      Category[]
-  yearSheets      YearSheet[]
-  tripRates       TripRate[]
-  trips           Trip[]
+  id                String        @id @default(cuid())
+  email             String        @unique
+  name              String?
+  image             String?
+  marginalTaxRate   Float         @default(45)
+  homeAddress       String?
+  vatFranchiseStart DateTime?
+  createdAt         DateTime      @default(now())
+  transactions      Transaction[]
+  categories        Category[]
+  yearSheets        YearSheet[]
+  tripRates         TripRate[]
+  trips             Trip[]
 }
 
 model YearSheet {
@@ -60,6 +61,7 @@ model Transaction {
   category         Category?       @relation(fields: [categoryId], references: [id])
   deductionRate    Float?
   deductibleAmount Float?
+  subjectToVat     Boolean         @default(false)
   proofUrl         String?
   proofFileName    String?
   proofDriveId     String?
